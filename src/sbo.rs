@@ -5,19 +5,19 @@
 use core::ops::{Deref, DerefMut, Index, IndexMut};
 
 #[derive(Clone, Copy)]
-pub enum Sbo<S, L> {
+pub enum Sbo<L, S> {
     Small(S),
     Large(L),
 }
 
-impl<S: Default, L> Default for Sbo<S, L> {
+impl<L, S: Default> Default for Sbo<L, S> {
     #[inline]
     fn default() -> Self {
         Sbo::Small(<S as Default>::default())
     }
 }
 
-impl<T, S: Deref<Target = T>, L: Deref<Target = T>> Deref for Sbo<S, L> {
+impl<T, L: Deref<Target = T>, S: Deref<Target = T>> Deref for Sbo<L, S> {
     type Target = T;
 
     #[inline]
@@ -29,7 +29,7 @@ impl<T, S: Deref<Target = T>, L: Deref<Target = T>> Deref for Sbo<S, L> {
     }
 }
 
-impl<T, S: DerefMut<Target = T>, L: DerefMut<Target = T>> DerefMut for Sbo<S, L> {
+impl<T, L: DerefMut<Target = T>, S: DerefMut<Target = T>> DerefMut for Sbo<L, S> {
     #[inline]
     fn deref_mut(self: &mut Self) -> &mut Self::Target {
         match self {
@@ -39,7 +39,7 @@ impl<T, S: DerefMut<Target = T>, L: DerefMut<Target = T>> DerefMut for Sbo<S, L>
     }
 }
 
-impl<I, O, S: Index<I, Output = O>, L: Index<I, Output = O>> Index<I> for Sbo<S, L> {
+impl<I, O, L: Index<I, Output = O>, S: Index<I, Output = O>> Index<I> for Sbo<L, S> {
     type Output = O;
 
     fn index(&self, index: I) -> &Self::Output {
@@ -50,7 +50,7 @@ impl<I, O, S: Index<I, Output = O>, L: Index<I, Output = O>> Index<I> for Sbo<S,
     }
 }
 
-impl<O, I, S: IndexMut<I, Output = O>, L: IndexMut<I, Output = O>> IndexMut<I> for Sbo<S, L> {
+impl<O, I, L: IndexMut<I, Output = O>, S: IndexMut<I, Output = O>> IndexMut<I> for Sbo<L, S> {
     fn index_mut(&mut self, index: I) -> &mut Self::Output {
         match self {
             Sbo::Small(small) => small.index_mut(index),
