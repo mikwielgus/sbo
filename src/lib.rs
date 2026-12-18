@@ -8,4 +8,4 @@ extern crate alloc;
 
 mod sbo;
 
-pub use sbo::Sbo;
+pub use sbo::{Sbo, SboIter};
