@@ -16,6 +16,18 @@ pub enum Sbo<L, S> {
     Large(L),
 }
 
+impl<L, S> Sbo<L, S> {
+    #[inline]
+    pub fn is_small(&self) -> bool {
+        matches!(self, Sbo::Small(..))
+    }
+
+    #[inline]
+    pub fn is_large(&self) -> bool {
+        matches!(self, Sbo::Large(..))
+    }
+}
+
 impl<L, S: Default> Default for Sbo<L, S> {
     #[inline]
     fn default() -> Self {
