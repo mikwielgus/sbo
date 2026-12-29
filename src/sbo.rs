@@ -232,20 +232,54 @@ impl<L, S> Sbo<L, S> {
     }
 }
 
-impl<E, L: Put<E>, S: Put<E>> Put<E> for Sbo<L, S> {
+impl<L: Default + Put<S::Value> + Container<Value = S::Value>, S: IntoValues> Sbo<L, S> {
+    fn spill_for_put(&mut self) {
+        let small = match core::mem::replace(self, Sbo::Large(L::default())) {
+            Sbo::Small(small) => small,
+            Sbo::Large(large) => {
+                // Unreachable but still fail-safe.
+                *self = Sbo::Large(large);
+                return;
+            }
+        };
+
+        let Sbo::Large(large) = self else {
+            // Unreachable but still fail-safe.
+            *self = Sbo::Small(small);
+            return;
+        };
+
+        for value in IntoValues::into_values(small) {
+            Put::put(large, value);
+        }
+    }
+}
+
+impl<
+    E,
+    L: Put<E> + Default + Put<S::Value> + Container<Value = S::Value>,
+    S: Put<E> + Capacity + IntoValues + Len,
+> Put<E> for Sbo<L, S>
+{
     #[inline]
     fn put(&mut self, element: E) -> Option<E> {
         self.put(element)
     }
 }
 
-impl<L, S> Sbo<L, S> {
+impl<L: Default + Put<S::Value> + Container<Value = S::Value>, S: Capacity + IntoValues + Len>
+    Sbo<L, S>
+{
     #[inline]
     pub fn put<E>(&mut self, element: E) -> Option<E>
     where
         L: Put<E>,
         S: Put<E>,
     {
+        if self.is_small_and_full() {
+            self.spill_for_put();
+        }
+
         match self {
             Sbo::Small(small) => Put::put(small, element),
             Sbo::Large(large) => Put::put(large, element),
