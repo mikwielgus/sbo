@@ -8,7 +8,7 @@ use core::ops::{Deref, DerefMut, Index, IndexMut};
 use maplike::abc::{Container, Keyed};
 use maplike::ctors::WithOne;
 use maplike::iter::{IntoIter, IntoValues, Iter, Values};
-use maplike::ops::{ContainsKey, Get, Len, Modify, Put, Set, SetOrExpandTo};
+use maplike::ops::{Capacity, ContainsKey, Get, Len, Modify, Put, Set, SetOrExpandTo};
 
 #[derive(Clone, Copy)]
 pub enum Sbo<L, S> {
@@ -25,6 +25,16 @@ impl<L, S> Sbo<L, S> {
     #[inline]
     pub fn is_large(&self) -> bool {
         matches!(self, Sbo::Large(..))
+    }
+}
+
+impl<L, S: Capacity + Len> Sbo<L, S> {
+    #[inline]
+    pub fn is_small_and_full(&self) -> bool {
+        match self {
+            Sbo::Small(small) => Len::len(small) >= small.capacity(),
+            Sbo::Large(_) => false,
+        }
     }
 }
 
