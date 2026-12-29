@@ -23,4 +23,4 @@ default = ["std"]
 std = []
 
 [dependencies]
-maplike = { version = "0.17", default-features = false, features = ["alloc"] }
+maplike = { version = "0.18", default-features = false, features = ["alloc"] }
