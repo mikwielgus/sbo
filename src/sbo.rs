@@ -8,7 +8,7 @@ use core::ops::{Deref, DerefMut, Index, IndexMut};
 use maplike::abc::{Container, Keyed};
 use maplike::ctors::WithOne;
 use maplike::iter::{IntoIter, IntoValues, Iter, Values};
-use maplike::ops::{Capacity, ContainsKey, Get, Len, Modify, Put, Set, SetOrExpandTo};
+use maplike::ops::{Capacity, ContainsKey, Get, Len, Modify, Push, Put, Set, SetOrExpandTo};
 
 #[derive(Clone, Copy)]
 pub enum Sbo<L, S> {
@@ -233,7 +233,7 @@ impl<L, S> Sbo<L, S> {
 }
 
 impl<L: Default + Put<S::Value> + Container<Value = S::Value>, S: IntoValues> Sbo<L, S> {
-    fn spill_for_put(&mut self) {
+    fn spill(&mut self) {
         let small = match core::mem::replace(self, Sbo::Large(L::default())) {
             Sbo::Small(small) => small,
             Sbo::Large(large) => {
@@ -251,6 +251,37 @@ impl<L: Default + Put<S::Value> + Container<Value = S::Value>, S: IntoValues> Sb
 
         for value in IntoValues::into_values(small) {
             Put::put(large, value);
+        }
+    }
+}
+
+impl<
+    L: Default + Push<Output = <S as Push>::Output> + Put<S::Value> + Container<Value = S::Value>,
+    S: Push + Capacity + Len + IntoValues,
+> Push for Sbo<L, S>
+{
+    type Output = <S as Push>::Output;
+
+    #[inline]
+    fn push(&mut self, value: Self::Value) -> Self::Output {
+        self.push(value)
+    }
+}
+
+impl<
+    L: Default + Push<Output = <S as Push>::Output> + Put<S::Value> + Container<Value = S::Value>,
+    S: Push + Capacity + Len + IntoValues,
+> Sbo<L, S>
+{
+    #[inline]
+    pub fn push(&mut self, value: S::Value) -> <S as Push>::Output {
+        if self.is_small_and_full() {
+            self.spill();
+        }
+
+        match self {
+            Sbo::Small(small) => Push::push(small, value),
+            Sbo::Large(large) => Push::push(large, value),
         }
     }
 }
@@ -277,7 +308,7 @@ impl<L: Default + Put<S::Value> + Container<Value = S::Value>, S: Capacity + Int
         S: Put<E>,
     {
         if self.is_small_and_full() {
-            self.spill_for_put();
+            self.spill();
         }
 
         match self {
