@@ -28,6 +28,12 @@ impl<L, S> Sbo<L, S> {
     }
 }
 
+impl<L, S: Default> Sbo<L, S> {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
 impl<L, S: Capacity + Len> Sbo<L, S> {
     #[inline]
     pub fn is_small_and_full(&self) -> bool {
