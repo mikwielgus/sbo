@@ -6,7 +6,7 @@ use core::iter::{DoubleEndedIterator, ExactSizeIterator, FusedIterator};
 use core::ops::{Deref, DerefMut, Index, IndexMut};
 
 use maplike::abc::{Container, Keyed};
-use maplike::ctors::WithOne;
+use maplike::ctors::{WithCapacity, WithOne};
 use maplike::iter::{IntoIter, IntoValues, Iter, Values};
 use maplike::ops::{Capacity, ContainsKey, Get, Len, Modify, Push, Put, Set, SetOrExpandTo};
 
@@ -28,12 +28,6 @@ impl<L, S> Sbo<L, S> {
     }
 }
 
-impl<L, S: Default> Sbo<L, S> {
-    pub fn new() -> Self {
-        Self::default()
-    }
-}
-
 impl<L, S: Capacity + Len> Sbo<L, S> {
     #[inline]
     pub fn is_small_and_full(&self) -> bool {
@@ -41,6 +35,12 @@ impl<L, S: Capacity + Len> Sbo<L, S> {
             Sbo::Small(small) => Len::len(small) >= small.capacity(),
             Sbo::Large(_) => false,
         }
+    }
+}
+
+impl<L, S: Default> Sbo<L, S> {
+    pub fn new() -> Self {
+        Self::default()
     }
 }
 
@@ -101,6 +101,20 @@ impl<L, S: Container> Container for Sbo<L, S> {
 
 impl<L, S: Keyed> Keyed for Sbo<L, S> {
     type Key = S::Key;
+}
+
+impl<L, S: WithCapacity> WithCapacity for Sbo<L, S> {
+    #[inline]
+    fn with_capacity(capacity: usize) -> Self {
+        Self::with_capacity(capacity)
+    }
+}
+
+impl<L, S: WithCapacity> Sbo<L, S> {
+    #[inline]
+    pub fn with_capacity(capacity: usize) -> Self {
+        Self::Small(WithCapacity::with_capacity(capacity))
+    }
 }
 
 impl<L, S: Container + WithOne<S::Value>> WithOne<S::Value> for Sbo<L, S> {
