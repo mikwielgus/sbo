@@ -502,3 +502,55 @@ impl<L, S> Sbo<L, S> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+    use arrayvec::ArrayVec;
+
+    use super::*;
+
+    #[test]
+    fn push_spills() {
+        let mut sbovec: Sbo<Vec<i32>, ArrayVec<i32, 4>> = Sbo::new();
+
+        assert_eq!(sbovec.push(0), 0);
+        assert_eq!(sbovec.push(10), 1);
+        assert_eq!(sbovec.push(20), 2);
+        assert_eq!(sbovec.push(30), 3);
+
+        assert!(sbovec.is_small_and_full());
+
+        assert_eq!(sbovec.push(40), 4);
+        assert!(sbovec.is_large());
+
+        assert_eq!(sbovec.get(&0), Some(&0));
+        assert_eq!(sbovec.get(&1), Some(&10));
+        assert_eq!(sbovec.get(&2), Some(&20));
+        assert_eq!(sbovec.get(&3), Some(&30));
+        assert_eq!(sbovec.get(&4), Some(&40));
+    }
+
+    #[test]
+    fn put_spills() {
+        let mut sbovec: Sbo<Vec<i32>, ArrayVec<i32, 4>> = Sbo::new();
+
+        assert_eq!(sbovec.put(0), None);
+        assert_eq!(sbovec.put(10), None);
+        assert_eq!(sbovec.put(20), None);
+        assert_eq!(sbovec.put(30), None);
+
+        assert!(sbovec.is_small_and_full());
+
+        assert_eq!(sbovec.put(40), None);
+        assert!(sbovec.is_large());
+
+        assert_eq!(sbovec.get(&0), Some(&0));
+        assert_eq!(sbovec.get(&1), Some(&10));
+        assert_eq!(sbovec.get(&2), Some(&20));
+        assert_eq!(sbovec.get(&3), Some(&30));
+        assert_eq!(sbovec.get(&4), Some(&40));
+    }
+
+    // TODO: more tests.
+}
